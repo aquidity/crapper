@@ -560,3 +560,22 @@ def test_ruby_coverage_runs_rails_tests_with_simplecov_enabled(tmp_path, monkeyp
     run_coverage(tmp_path, [tmp_path / "app" / "models" / "plan.rb"], None)
     assert issued == [("COVERAGE=1 bin/rails test", tmp_path.resolve())]
     assert not stale.exists()
+
+
+def test_flutter_coverage_runs_in_the_nearest_pubspec(tmp_path, monkeypatch):
+    package = tmp_path / "app"
+    (package / "lib").mkdir(parents=True)
+    (package / "pubspec.yaml").write_text("name: app\n", encoding="utf-8")
+    issued = []
+    monkeypatch.setattr("crapper.runners.run_shell", lambda command, cwd: issued.append((command, cwd)) or 0)
+    run_coverage(tmp_path, [package / "lib" / "db.dart"], None)
+    assert issued == [(["flutter", "test", "--coverage"], package.resolve())]
+
+
+def test_flutter_coverage_failure_is_reported(tmp_path, monkeypatch, capsys):
+    package = tmp_path / "app"
+    (package / "lib").mkdir(parents=True)
+    (package / "pubspec.yaml").write_text("name: app\n", encoding="utf-8")
+    monkeypatch.setattr("crapper.runners.run_shell", lambda command, cwd: 1)
+    assert run_coverage(tmp_path, [package / "lib" / "db.dart"], None) == 0
+    assert "Dart coverage will score 0%" in capsys.readouterr().err
