@@ -21,6 +21,7 @@ EXTENSIONS = {
     ".rs": "rust",
     ".py": "python",
     ".rb": "ruby",
+    ".dart": "dart",
 }
 
 SKIP_DIRS = {
@@ -41,6 +42,7 @@ SKIP_DIRS = {
     "testdata",
     "__pycache__",
     ".clj-kondo",
+    ".dart_tool",
 }
 
 TEST_DIRS = {"test", "tests", "spec", "specs", "__tests__"}
@@ -70,7 +72,7 @@ JS_TEST_SUFFIXES = (
 def language_of(path: str | Path) -> str | None:
     file_path = Path(path)
     name = file_path.name
-    if name.endswith(".d.ts"):
+    if name.endswith((".d.ts", ".g.dart", ".freezed.dart")):
         return None
     return EXTENSIONS.get(file_path.suffix)
 
