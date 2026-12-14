@@ -30,6 +30,11 @@ _DECISIONS = {
     "switch_statement_case",
 }
 _LOGIC = {"logical_and_operator", "logical_or_operator"}
+_CONTAINERS = {
+    "class_definition": "class_body",
+    "mixin_declaration": "class_body",
+    "extension_declaration": "extension_body",
+}
 
 
 def _is_decision(node) -> bool:
@@ -37,6 +42,8 @@ def _is_decision(node) -> bool:
         return True
     if node.type == "switch_expression_case":
         return node.children[0].text != b"_"  # `_` is the wildcard default
+    if node.type == "switch_statement_case":
+        return node.children[1].text != b"_"  # `case _:` is the wildcard default
     if node.type == "conditional_assignable_selector":
         return node.children[0].type == "?."
     return node.type in _DECISIONS
@@ -57,9 +64,9 @@ def _signature(node):
 def _scan(data: bytes, parent, owner: str, path: str, found: list[Function]) -> None:
     children = parent.children
     for index, child in enumerate(children):
-        if child.type == "class_definition":
+        if child.type in _CONTAINERS:
             ident = child_of_type(child, "identifier")
-            body = child_of_type(child, "class_body")
+            body = child_of_type(child, _CONTAINERS[child.type])
             if ident is not None and body is not None:
                 _scan(data, body, f"{owner}.{node_text(data, ident)}", path, found)
             continue

@@ -579,3 +579,15 @@ def test_flutter_coverage_failure_is_reported(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("crapper.runners.run_shell", lambda command, cwd: 1)
     assert run_coverage(tmp_path, [package / "lib" / "db.dart"], None) == 0
     assert "Dart coverage will score 0%" in capsys.readouterr().err
+
+
+def test_flutter_coverage_removes_the_stale_report_before_running(tmp_path, monkeypatch):
+    package = tmp_path / "app"
+    (package / "lib").mkdir(parents=True)
+    (package / "pubspec.yaml").write_text("name: app\n", encoding="utf-8")
+    stale = package / "coverage" / "lcov.info"
+    stale.parent.mkdir()
+    stale.write_text("SF:lib/db.dart\nend_of_record\n", encoding="utf-8")
+    monkeypatch.setattr("crapper.runners.run_shell", lambda command, cwd: 1)
+    run_coverage(tmp_path, [package / "lib" / "db.dart"], None)
+    assert not stale.exists()

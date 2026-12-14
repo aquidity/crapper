@@ -96,3 +96,30 @@ class Db {
 }
 """
     assert [fn.name for fn in functions_in_source(source, "lib/db.dart")] == ["size"]
+
+
+def test_mixin_and_extension_members_are_entries():
+    source = """
+mixin M on Object {
+  int m(int x) { if (x > 0) return 1; return 0; }
+}
+extension E on int {
+  int twice() => this * 2;
+}
+"""
+    m, twice = functions_in_source(source, "lib/db.dart")
+    assert (m.namespace, m.name, m.complexity) == ("lib/db.M", "m", 2)
+    assert (twice.namespace, twice.name, twice.complexity) == ("lib/db.E", "twice", 1)
+
+
+def test_wildcard_case_in_a_switch_statement_is_not_counted():
+    source = """
+void t(int x) {
+  switch (x) {
+    case 1: break;
+    case _: break;
+  }
+}
+"""
+    [fn] = functions_in_source(source, "lib/db.dart")
+    assert fn.complexity == 2

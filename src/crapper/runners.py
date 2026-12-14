@@ -580,6 +580,7 @@ def _cover_dart(root: Path, files: list[Path]) -> None:
         _warn("No pubspec.yaml; skipping Dart coverage.")
         return
     for package in packages:
+        (package / "coverage" / "lcov.info").unlink(missing_ok=True)
         code = run_shell(["flutter", "test", "--coverage"], package)
         if code != 0:
             _warn(f"Flutter coverage exited {code} in {package}. Dart coverage will score 0%.")
