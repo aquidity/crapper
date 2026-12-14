@@ -573,6 +573,19 @@ def _cover_ruby(root: Path) -> None:
         _warn(f"Rails tests exited {code}. Coverage was still recorded if SimpleCov finished.")
 
 
+def _cover_dart(root: Path, files: list[Path]) -> None:
+    # ponytail: Flutter only (flutter test --coverage writes LCOV); pure Dart packages write JSON, add when a project needs it
+    packages = _modules_with(files, ".dart", "pubspec.yaml", root)
+    if not packages:
+        _warn("No pubspec.yaml; skipping Dart coverage.")
+        return
+    for package in packages:
+        (package / "coverage" / "lcov.info").unlink(missing_ok=True)
+        code = run_shell(["flutter", "test", "--coverage"], package)
+        if code != 0:
+            _warn(f"Flutter coverage exited {code} in {package}. Dart coverage will score 0%.")
+
+
 def run_coverage(root: Path, files: list[Path], command: str | None) -> int:
     """Generate coverage reports for the languages present in `files`.
 
@@ -606,4 +619,6 @@ def run_coverage(root: Path, files: list[Path], command: str | None) -> int:
         _cover_rust(root, files)
     if "ruby" in languages:
         _cover_ruby(root)
+    if "dart" in languages:
+        _cover_dart(root, files)
     return 0

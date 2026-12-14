@@ -399,3 +399,15 @@ def test_main_exits_with_the_status(monkeypatch):
         assert exc.code == 4
     else:
         raise AssertionError("main did not exit")
+
+
+def test_existing_dart_coverage_scores_a_flutter_function(tmp_path):
+    _write(tmp_path, "lib/db.dart", "int pick(int x) {\n  if (x > 0) return 1;\n  return 0;\n}\n")
+    lcov = tmp_path / "coverage" / "lcov.info"
+    lcov.parent.mkdir(parents=True)
+    lcov.write_text("SF:lib/db.dart\nDA:2,1\nDA:3,1\nend_of_record\n", encoding="utf-8")
+    code = run(["--root", str(tmp_path), "--use-existing-coverage", "lib/db.dart"])
+    assert code == 0
+    text = (tmp_path / ".metrics" / "crap.edn").read_text(encoding="utf-8")
+    assert ":coverage 100.0" in text
+    assert ":crap 2.0" in text

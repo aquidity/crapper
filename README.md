@@ -2,7 +2,7 @@
 
 # crapper
 
-CRAP scores for Clojure, Java, Go, TypeScript, Rust, Python, and Ruby. One run detects the language of each source file, applies that language's complexity and coverage rules, and writes the snapshot [uml-viewer](https://github.com/unclebob/uml-viewer) already reads.
+CRAP scores for Clojure, Java, Go, TypeScript, Rust, Python, Ruby, and Dart. One run detects the language of each source file, applies that language's complexity and coverage rules, and writes the snapshot [uml-viewer](https://github.com/unclebob/uml-viewer) already reads.
 
 The formula is the one from [crap4clj](https://github.com/unclebob/crap4clj), [crap4java](https://github.com/unclebob/crap4java), and [crap4go](https://github.com/unclebob/crap4go):
 
@@ -55,6 +55,7 @@ uml-viewer groups entries by `:namespace` and joins each operation on `:name`. `
 | Rust | `crate::module`, or `crate::module::Type` | the function or method name |
 | Python | the dotted module path, or `module.Class` | the function or method name |
 | Ruby | `Module::Class` from the nesting, or `Object` for a top-level method | the method name, or `self.name` for a singleton method |
+| Dart | the library path without `.dart` (`lib/db`), or `lib/db.Class` | the function or method name |
 
 Rename or move is a new entry. There is no identity matching across runs.
 
@@ -74,6 +75,8 @@ Python counts `if`, `elif`, `for`, `while`, `except`, each `match` case, a compr
 
 Ruby counts `if`, `unless`, `elsif`, modifier `if` / `unless` / `while` / `until` / `rescue`, `while`, `until`, `for`, each `when` and `in` clause, `rescue`, the ternary, `&&` / `||` / `and` / `or`, and `&.`. A compact `class A::B` keeps its name as written, so a method in `module X; class A::B` has the namespace `X::A::B`. A singleton method (`def self.foo`, or a method inside `class << self`) is named `self.foo`, and `def obj.foo` is `obj.foo`. Blocks, lambdas, and nested `def`s stay inside the enclosing method. Coverage is SimpleCov's `coverage/coverage.json` (the `lines` array per file); a branch-only report is not read.
 
+Dart counts `if`, `else if`, `for`, `for-in`, `while`, `do`, each `case` in a `switch` statement or expression (`default` and the `_` wildcard are not counted), `catch`, `?:`, `&&`, `||`, `??`, `?.`, and collection `if` and `for`. Mixin and extension members count like class methods. Constructors are omitted, and abstract methods and getters are not entries. Closures and local functions stay inside the enclosing function. Coverage is Flutter only: `flutter test --coverage` runs in the nearest `pubspec.yaml` directory. Pure Dart packages (`dart test --coverage` writes JSON, not LCOV) are not supported yet.
+
 ## Coverage commands
 
 By default a run deletes the previous report for each language it is about to measure and regenerates it:
@@ -87,6 +90,7 @@ By default a run deletes the previous report for each language it is about to me
 | Ruby | `COVERAGE=1 bin/rails test` (the app must start SimpleCov with the JSON formatter when `COVERAGE` is set) | `coverage/coverage.json` |
 | Rust | `cargo llvm-cov` or `cargo tarpaulin`, per Cargo package | `target/coverage/rust/lcov.info` |
 | Python | `coverage run` with pytest or unittest, then `coverage lcov` | `target/coverage/python/lcov.info` |
+| Dart | `flutter test --coverage` in the nearest `pubspec.yaml` directory | `coverage/lcov.info` |
 
 A missing tool or a failed test run scores that language at 0% and still writes the snapshot. Pass `--coverage-command` to replace those defaults with one command of your own. `--no-coverage` is the run that leaves coverage and CRAP as N/A.
 

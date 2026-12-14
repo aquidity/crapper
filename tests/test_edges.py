@@ -19,7 +19,7 @@ from crapper.coverage import (
     percent_for_range,
     suffix_match,
 )
-from crapper.discover import is_test_file, iter_source_files
+from crapper.discover import is_test_file, iter_source_files, language_of
 from crapper.languages.clojure import _extract_top_level_defns, extract_functions
 from crapper.languages.golang import functions_in_source as go_functions
 from crapper.languages.java import functions_in_source as java_functions
@@ -351,3 +351,18 @@ def test_rust_relative_path_and_a_trait_method(tmp_path):
     path = tmp_path / "src" / "lib.rs"
     functions = rust_functions(source, str(path), str(tmp_path))
     assert [(fn.namespace, fn.name) for fn in functions] == [("demo", "draw")]
+
+
+def test_dart_generated_files_and_dart_tool_are_not_sources(tmp_path):
+    assert language_of("lib/app.dart") == "dart"
+    assert language_of("lib/app.g.dart") is None
+    assert language_of("lib/app.freezed.dart") is None
+    source = tmp_path / "lib" / "app.dart"
+    source.parent.mkdir(parents=True)
+    source.write_text("int run() => 1;\n", encoding="utf-8")
+    for name in ("app.g.dart", "app.freezed.dart"):
+        (tmp_path / "lib" / name).write_text("int gen() => 1;\n", encoding="utf-8")
+    hidden = tmp_path / ".dart_tool" / "cache.dart"
+    hidden.parent.mkdir()
+    hidden.write_text("int cache() => 1;\n", encoding="utf-8")
+    assert iter_source_files([tmp_path]) == [source.resolve()]
